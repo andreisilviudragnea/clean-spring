@@ -13,8 +13,8 @@ class PossiblyUnnecessaryBeanMethodInspection : AbstractBaseJavaLocalInspectionT
     override fun buildVisitor(
         holder: ProblemsHolder,
         isOnTheFly: Boolean,
-    ): PsiElementVisitor {
-        return object : JavaElementVisitor() {
+    ): PsiElementVisitor =
+        object : JavaElementVisitor() {
             override fun visitMethod(method: PsiMethod) {
                 if (method.isBeanMethodWithOneExplicitUsage()) {
                     holder.registerProblem(
@@ -26,12 +26,9 @@ class PossiblyUnnecessaryBeanMethodInspection : AbstractBaseJavaLocalInspectionT
                 }
             }
         }
-    }
 }
 
-private fun PsiMethod.checkAnnotations(): Boolean {
-    return hasAnnotation(BEAN_ANNOTATION)
-}
+private fun PsiMethod.checkAnnotations(): Boolean = hasAnnotation(BEAN_ANNOTATION)
 
 private fun PsiMethod.checkUsages(): Boolean {
     val all =

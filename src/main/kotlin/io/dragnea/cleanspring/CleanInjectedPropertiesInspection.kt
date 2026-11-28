@@ -149,7 +149,8 @@ class CleanInjectedPropertiesInspection : AbstractBaseJavaLocalInspectionTool() 
                 }
 
                 PropertyInjectionContext(field).apply {
-                    field.containingClass!!.getOrCreateConstructor()
+                    field.containingClass!!
+                        .getOrCreateConstructor()
                         .processConstructorUsagesForField {
                             body?.add(
                                 factory.createStatementFromText("this.${field.name} = ${field.name};", body),
@@ -220,9 +221,10 @@ fun PsiReference.injectAsBeanParameter(field: PsiField) {
     }
 
     val parameter =
-        beanMethod.parameterList.add(
-            beanMethod.factory.createParameter(fieldName, field.type),
-        ).cast<PsiParameter>()
+        beanMethod.parameterList
+            .add(
+                beanMethod.factory.createParameter(fieldName, field.type),
+            ).cast<PsiParameter>()
 
     val modifierList = parameter.modifierList!!
 

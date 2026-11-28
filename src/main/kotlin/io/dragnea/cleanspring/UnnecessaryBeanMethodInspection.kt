@@ -37,8 +37,8 @@ class UnnecessaryBeanMethodInspection : AbstractBaseJavaLocalInspectionTool() {
     override fun buildVisitor(
         holder: ProblemsHolder,
         isOnTheFly: Boolean,
-    ): PsiElementVisitor {
-        return object : JavaElementVisitor() {
+    ): PsiElementVisitor =
+        object : JavaElementVisitor() {
             override fun visitMethod(method: PsiMethod) {
                 if (method.isSimpleBeanMethod()) {
                     holder.registerProblem(
@@ -50,7 +50,6 @@ class UnnecessaryBeanMethodInspection : AbstractBaseJavaLocalInspectionTool() {
                 }
             }
         }
-    }
 
     class Fix : LocalQuickFix {
         override fun getFamilyName() = "Replace @Bean method with @Import"
