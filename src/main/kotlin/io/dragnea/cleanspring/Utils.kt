@@ -13,3 +13,5 @@ val PsiElement.factory: PsiElementFactory get() = PsiElementFactory.getInstance(
 fun PsiElement.references(): Query<PsiReference> = ReferencesSearch.search(this, useScope)
 
 fun PsiMethod.isBeanMethod() = hasAnnotation(SpringAnnotationsConstants.JAVA_SPRING_BEAN)
+
+internal inline fun <reified T> Any?.castSafelyTo(): T? = this as? T

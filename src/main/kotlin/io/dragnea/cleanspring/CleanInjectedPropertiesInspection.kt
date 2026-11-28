@@ -6,6 +6,8 @@ import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.java.syntax.parser.JavaKeywords
+import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.project.Project
 import com.intellij.psi.JavaElementVisitor
 import com.intellij.psi.PsiAnnotation
@@ -21,7 +23,6 @@ import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiExpressionStatement
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiJavaCodeReferenceElement
-import com.intellij.psi.PsiKeyword
 import com.intellij.psi.PsiLocalVariable
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiMethodCallExpression
@@ -33,17 +34,15 @@ import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiStatement
 import com.intellij.psi.PsiThisExpression
 import com.intellij.psi.PsiType
+import com.intellij.psi.PsiTypes
 import com.intellij.psi.PsiVariable
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlTag
 import com.intellij.spring.constants.SpringAnnotationsConstants.AUTOWIRED
 import com.intellij.spring.constants.SpringAnnotationsConstants.QUALIFIER
 import com.intellij.spring.constants.SpringAnnotationsConstants.VALUE
-import com.intellij.spring.model.properties.PropertyReference
-import com.intellij.util.castSafelyTo
-import org.jetbrains.kotlin.idea.util.application.runWriteAction
-import org.jetbrains.kotlin.j2k.getContainingClass
-import org.jetbrains.kotlin.j2k.getContainingMethod
+import com.intellij.spring.model.properties.SpringPropertyReference
 import org.jetbrains.kotlin.utils.addToStdlib.cast
 
 // TODO Run this after InjectFieldAsBeanParameterInspection, because the other one might avoid circular
@@ -181,12 +180,12 @@ class CleanInjectedPropertiesInspection : AbstractBaseJavaLocalInspectionTool() 
 
             val setterParameter = setterMethod.setterParameter()!!
 
-            val setterClass = setterParameter.getContainingClass()!!
+            val setterClass = PsiTreeUtil.getContextOfType(setterParameter, PsiClass::class.java)!!
 
             runWriteAction {
                 PropertyInjectionContext(setterParameter).apply {
                     setterClass.getOrCreateConstructor().processConstructorUsagesForSetter {
-                        body?.add(setterParameter.getContainingMethod()!!.body!!.statements[0])
+                        body?.add(PsiTreeUtil.getContextOfType(setterParameter, PsiMethod::class.java)!!.body!!.statements[0])
                     }
                 }
 
@@ -194,7 +193,7 @@ class CleanInjectedPropertiesInspection : AbstractBaseJavaLocalInspectionTool() 
                     .references()
                     .forEach {
                         when (it) {
-                            is PropertyReference -> it.processXmlPropertyReference()
+                            is SpringPropertyReference -> it.processXmlPropertyReference()
                         }
                     }
 
@@ -397,8 +396,8 @@ private data class PropertyInjectionContext(
 
         val modifierList = parameter.modifierList!!
 
-        property
-            .getContainingMethod()
+        PsiTreeUtil
+            .getContextOfType(property, PsiMethod::class.java)
             ?.getAnnotation(QUALIFIER)
             ?.let { modifierList.add(it) }
 
@@ -584,7 +583,7 @@ private fun PsiReference.isMethodCall(): Boolean {
 }
 
 fun PsiReference.isSetterCallRightAfterConstructorCall(): Boolean {
-    this !is PropertyReference || return true
+    this !is SpringPropertyReference || return true
 
     val referenceExpression =
         element.castSafelyTo<PsiReferenceExpression>() ?: return false
@@ -667,7 +666,7 @@ private fun PsiNewExpression.getPsiVariable(): PsiVariable? {
     }
 }
 
-private fun PropertyReference.processXmlPropertyReference() {
+private fun SpringPropertyReference.processXmlPropertyReference() {
     val propertyTag = element.parentOfType<XmlTag>()!!
     propertyTag.name = "constructor-arg"
 }
@@ -702,7 +701,7 @@ private fun PsiStatement.asSuperCall(): PsiMethodCallExpression? {
 
     if (expression !is PsiMethodCallExpression) return null
 
-    expression.methodExpression.referenceName == PsiKeyword.SUPER || return null
+    expression.methodExpression.referenceName == JavaKeywords.SUPER || return null
 
     return expression
 }
@@ -800,18 +799,18 @@ private fun PsiReference.asAssignmentExpression(): PsiAssignmentExpression? {
     return parent
 }
 
-private fun PsiMethod.returnsVoid() = returnType == PsiType.VOID
+private fun PsiMethod.returnsVoid() = returnType == PsiTypes.voidType()
 
 private val PsiType.defaultValue
     get() =
         when {
-            this == PsiType.BYTE -> "0"
-            this == PsiType.CHAR -> "0"
-            this == PsiType.DOUBLE -> "0"
-            this == PsiType.FLOAT -> "0"
-            this == PsiType.INT -> "0"
-            this == PsiType.LONG -> "0"
-            this == PsiType.SHORT -> "0"
-            this == PsiType.BOOLEAN -> "false"
+            this == PsiTypes.byteType() -> "0"
+            this == PsiTypes.charType() -> "0"
+            this == PsiTypes.doubleType() -> "0"
+            this == PsiTypes.floatType() -> "0"
+            this == PsiTypes.intType() -> "0"
+            this == PsiTypes.longType() -> "0"
+            this == PsiTypes.shortType() -> "0"
+            this == PsiTypes.booleanType() -> "false"
             else -> "null"
         }

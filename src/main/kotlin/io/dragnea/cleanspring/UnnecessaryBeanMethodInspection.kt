@@ -27,7 +27,6 @@ import com.intellij.psi.PsiReturnStatement
 import com.intellij.psi.PsiStatement
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.parentOfType
-import org.apache.commons.lang.StringUtils
 import org.jetbrains.kotlin.utils.addToStdlib.cast
 
 const val BEAN_ANNOTATION = "org.springframework.context.annotation.Bean"
@@ -92,7 +91,7 @@ private fun PsiReference.replaceWithParameter(method: PsiMethod) {
 
     val factory = PsiElementFactory.getInstance(element.project)
 
-    val parameterName = StringUtils.uncapitalize(returnType.cast<PsiClassType>().name)
+    val parameterName = returnType.cast<PsiClassType>().name.replaceFirstChar { it.lowercaseChar() }
 
     beanMethod.parameterList.add(factory.createParameter(parameterName, returnType))
 
